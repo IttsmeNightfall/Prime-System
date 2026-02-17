@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM v2.0 | Solo Leveling</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #00a8ff; /* Azul Neon */
+            --primary-dim: rgba(0, 168, 255, 0.1);
+            --bg: #050505;
+            --panel: #0f1216;
+            --border: #1a2332;
+            --text: #e0e0e0;
+            --gold: #ffd700;
+            --rank-s: #ff4444;
+            --success: #00ff88;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* SCROLLBAR CUSTOMIZADA */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* --- HEADER & STATUS --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 15px;
+            margin-bottom: 10px;
+        }
+
+        .player-identity h1 {
+            font-size: 2rem;
+            text-transform: uppercase;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+        }
+
+        .rank-badge {
+            font-size: 3rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 0 15px white;
+        }
+
+        .stats-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .stat-label { font-size: 0.8rem; color: #888; }
+        .stat-value { font-size: 1.4rem; font-weight: bold; color: var(--primary); }
+        .gold-value { color: var(--gold); text-shadow: 0 0 5px var(--gold); }
+
+        /* XP BAR */
+        .xp-wrapper {
+            position: relative;
+            height: 25px;
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, #00ffff 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 15px var(--primary);
+        }
+        .xp-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* --- TABS --- */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: #888;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+        .nav-btn.active, .nav-btn:hover {
+            background: var(--primary-dim);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 0 10px rgba(0, 168, 255, 0.2);
+        }
+
+        /* --- SECTIONS --- */
+        .section { display: none; animation: fadeIn 0.3s ease; }
+        .section.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- QUESTS --- */
+        .quest-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn-action {
+            padding: 10px 20px;
+            background: var(--primary);
+            border: none;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        .btn-action:hover { background: white; }
+
+        .quest-list { display: flex; flex-direction: column; gap: 10px; }
+        
+        .quest-card {
+            background: var(--panel);
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.3s;
+        }
+        .quest-card:hover { transform: translateX(5px); background: #151a21; }
+        .quest-card.completed { border-left-color: #555; opacity: 0.6; text-decoration: line-through; }
+        
+        .quest-info h3 { font-size: 1.1rem; margin-bottom: 5px; }
+        .quest-rewards { font-size: 0.8rem; color: var(--gold); display: flex; gap: 10px; }
+        .badge { padding: 2px 6px; border-radius: 3px; font-size: 0.7rem; text-transform: uppercase; }
+        .badge-daily { background: #ff4444; color: white; }
+        .badge-normal { background: var(--primary); color: black; }
+
+        .quest-buttons { display: flex; gap: 5px; }
+        .btn-icon { background: none; border: 1px solid #333; color: #666; width: 30px; height: 30px; cursor: pointer; transition: 0.2s; }
+        .btn-icon:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-check:hover { border-color: var(--success); color: var(--success); }
+        .btn-del:hover { border-color: #ff4444; color: #ff4444; }
+
+        /* --- ATTRIBUTES --- */
+        .attr-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #222;
+        }
+        .btn-plus {
+            background: none; border: 1px solid var(--primary); color: var(--primary);
+            width: 25px; height: 25px; cursor: pointer; display: none;
+        }
+
+        /* --- SHOP --- */
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .shop-item {
+            background: var(--panel); border: 1px solid var(--border); padding: 15px; text-align: center;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .shop-cost { color: var(--gold); font-weight: bold; }
+        .btn-buy { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 5px; cursor: pointer; }
+        .btn-buy:hover { background: var(--gold); color: black; }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-box {
+            background: #0f1216; border: 2px solid var(--primary); width: 90%; max-width: 400px;
+            padding: 20px; position: relative; box-shadow: 0 0 30px rgba(0, 168, 255, 0.3);
+        }
+        .modal-title { color: var(--primary); text-align: center; margin-bottom: 20px; font-size: 1.5rem; }
+        
+        input, select {
+            width: 100%; background: #050505; border: 1px solid #333; color: white;
+            padding: 10px; margin-bottom: 10px; font-family: 'Rajdhani';
+        }
+
+        /* --- ALERT --- */
+        .system-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.95); border: 2px solid var(--primary); padding: 15px 30px;
+            color: var(--primary); font-weight: bold; z-index: 2000; display: none;
+            box-shadow: 0 0 20px var(--primary); text-align: center;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="alertBox" class="system-alert">
+        <div id="alertTitle" style="font-size: 1.2rem; margin-bottom: 5px;">SYSTEM MESSAGE</div>
+        <div id="alertMsg">Welcome back, Player.</div>
+    </div>
+
+    <div id="questModal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 class="modal-title">EDITAR QUEST</h2>
+            <input type="hidden" id="editId">
+            <label>Nome da Quest</label>
+            <input type="text" id="questName" placeholder="Ex: 50 Flexões">
+            
+            <label>Tipo</label>
+            <select id="questType">
+                <option value="daily">Daily (Reseta todo dia)</option>
+                <option value="normal">Normal (Uma vez)</option>
+            </select>
+
+            <label>Dificuldade (Recompensa)</label>
+            <select id="questDiff">
+                <option value="easy">Rank E (15 XP / 10 Gold)</option>
+                <option value="medium">Rank C (35 XP / 25 Gold)</option>
+                <option value="hard">Rank A (70 XP / 50 Gold)</option>
+                <option value="boss">Rank S (150 XP / 100 Gold)</option>
+            </select>
+
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button class="btn-action" onclick="saveQuest()" style="flex: 1;">SALVAR</button>
+                <button class="btn-action" onclick="closeModal()" style="flex: 1; background: #333; color: white;">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shopModal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 class="modal-title" style="color: var(--gold)">NOVA RECOMPENSA</h2>
+            <input type="text" id="shopName" placeholder="Ex: Pizza do FDS">
+            <input type="number" id="shopCost" placeholder="Custo em Gold">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-action" onclick="saveShopItem()" style="background: var(--gold); color: black; flex: 1;">CRIAR</button>
+                <button class="btn-action" onclick="document.getElementById('shopModal').style.display='none'" style="flex: 1; background: #333; color: white;">FECHAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        
+        <div class="header">
+            <div class="player-identity">
+                <div style="font-size: 0.9rem; color: #888;">PLAYER NAME</div>
+                <h1 id="pName">ITTSMENIGHTFALL</h1>
+            </div>
+            <div class="rank-badge" id="pRank">E</div>
+        </div>
+
+        <div class="stats-panel">
+            <div class="stat-box">
+                <span class="stat-label">LEVEL</span>
+                <span class="stat-value" id="pLevel">1</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">GOLD</span>
+                <span class="stat-value gold-value" id="pGold">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">POINTS</span>
+                <span class="stat-value" id="pPoints" style="color: white;">0</span>
+            </div>
+        </div>
+
+        <div class="xp-wrapper">
+            <div class="xp-fill" id="xpBar"></div>
+            <div class="xp-text"><span id="curXp">0</span> / <span id="reqXp">100</span> XP</div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="switchTab('quests')">Quests</button>
+            <button class="nav-btn" onclick="switchTab('stats')">Status</button>
+            <button class="nav-btn" onclick="switchTab('shop')">Loja</button>
+            <button class="nav-btn" onclick="switchTab('logs')">Logs</button>
+        </div>
+
+        <div id="tab-quests" class="section active">
+            <div class="quest-controls">
+                <button class="btn-action" onclick="openModal()">+ NOVA QUEST</button>
+            </div>
+            <div id="questContainer" class="quest-list">
+                </div>
+        </div>
+
+        <div id="tab-stats" class="section">
+            <div class="stats-panel" style="display: block;">
+                <h3 style="border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 15px; color: var(--primary);">ATRIBUTOS</h3>
+                <div id="attributesList">
+                    </div>
+            </div>
+        </div>
+
+        <div id="tab-shop" class="section">
+            <div class="quest-controls">
+                <button class="btn-action" onclick="document.getElementById('shopModal').style.display='flex'" style="background: var(--gold);">+ CRIAR RECOMPENSA</button>
+            </div>
+            <div id="shopContainer" class="shop-grid">
+                </div>
+        </div>
+
+        <div id="tab-logs" class="section">
+            <div style="background: var(--panel); padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
+                <h3 style="margin-bottom: 15px;">HISTÓRICO DE XP (7 DIAS)</h3>
+                <canvas id="xpChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO E DADOS ---
+        const DB_KEY = 'sololeveling_v2_data';
+        
+        // Estrutura padrão
+        const initialState = {
+            player: { level: 1, currentXp: 0, nextXp: 100, gold: 0, statPoints: 0 },
+            stats: { strength: 10, agility: 10, intelligence: 10, vitality: 10, sense: 10 },
+            quests: [], // { id, title, type, difficulty, completed, lastCompletedDate }
+            shop: [],   // { id, title, cost }
+            history: [], // { date: 'YYYY-MM-DD', xpGained: 0 }
+            lastLogin: null
+        };
+
+        let data = JSON.parse(localStorage.getItem(DB_KEY)) || JSON.parse(JSON.stringify(initialState));
+        let chartInstance = null;
+
+        // --- SISTEMA CORE ---
+        
+        function init() {
+            // Migração ou inicialização de data
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Daily Reset Logic
+            if (data.lastLogin !== today) {
+                resetDailyQuests();
+                data.lastLogin = today;
+                // Garante entrada no histórico de hoje
+                if (!data.history.find(h => h.date === today)) {
+                    data.history.push({ date: today, xpGained: 0 });
+                }
+                // Limpa histórico antigo (>7 dias)
+                if (data.history.length > 7) data.history.shift();
+                save();
+                showAlert("DAILY RESET", "Todas as quests diárias foram reiniciadas.");
+            }
+
+            renderAll();
+        }
+
+        function save() {
+            localStorage.setItem(DB_KEY, JSON.stringify(data));
+        }
+
+        function resetDailyQuests() {
+            data.quests.forEach(q => {
+                if (q.type === 'daily') q.completed = false;
+            });
+        }
+
+        function calculateRank(level) {
+            if (level < 10) return 'E';
+            if (level < 20) return 'D';
+            if (level < 40) return 'C';
+            if (level < 60) return 'B';
+            if (level < 80) return 'A';
+            return 'S';
+        }
+
+        // --- LÓGICA DE XP & LEVEL ---
+
+        const diffRewards = {
+            'easy': { xp: 15, gold: 10 },
+            'medium': { xp: 35, gold: 25 },
+            'hard': { xp: 70, gold: 50 },
+            'boss': { xp: 150, gold: 100 }
+        };
+
+        function addXp(amount) {
+            data.player.currentXp += amount;
+            
+            // Adiciona ao histórico do dia
+            const today = new Date().toISOString().split('T')[0];
+            let historyEntry = data.history.find(h => h.date === today);
+            if(historyEntry) historyEntry.xpGained += amount;
+            else data.history.push({ date: today, xpGained: amount });
+
+            checkLevelUp();
+            save();
+            renderHeader();
+            renderChart(); // Atualiza gráfico em tempo real
+        }
+
+        function checkLevelUp() {
+            if (data.player.currentXp >= data.player.nextXp) {
+                data.player.currentXp -= data.player.nextXp;
+                data.player.level++;
+                data.player.statPoints += 3;
+                // Fórmula exponencial suave: Nível Anterior * 1.2
+                data.player.nextXp = Math.floor(data.player.nextXp * 1.2);
+                
+                showAlert("LEVEL UP!", `Você alcançou o nível ${data.player.level}!`);
+                playSound('levelup'); // Som fictício
+                
+                // Recursivo caso ganhe muito XP de uma vez
+                checkLevelUp();
+            }
+        }
+
+        // --- UI RENDERING ---
+
+        function renderAll() {
+            renderHeader();
+            renderQuests();
+            renderStats();
+            renderShop();
+            renderChart();
+        }
+
+        function renderHeader() {
+            document.getElementById('pLevel').innerText = data.player.level;
+            document.getElementById('pGold').innerText = data.player.gold;
+            document.getElementById('pPoints').innerText = data.player.statPoints;
+            
+            const rank = calculateRank(data.player.level);
+            const rankEl = document.getElementById('pRank');
+            rankEl.innerText = rank;
+            rankEl.style.color = rank === 'S' ? 'red' : 'white';
+
+            // XP Bar
+            document.getElementById('curXp').innerText = Math.floor(data.player.currentXp);
+            document.getElementById('reqXp').innerText = Math.floor(data.player.nextXp);
+            const pct = (data.player.currentXp / data.player.nextXp) * 100;
+            document.getElementById('xpBar').style.width = `${pct}%`;
+        }
+
+        // --- QUESTS MANAGEMENT ---
+
+        function renderQuests() {
+            const container = document.getElementById('questContainer');
+            container.innerHTML = '';
+            
+            // Ordena: Não completas primeiro
+            const sortedQuests = [...data.quests].sort((a, b) => a.completed - b.completed);
+
+            sortedQuests.forEach(q => {
+                const rewards = diffRewards[q.difficulty];
+                const div = document.createElement('div');
+                div.className = `quest-card ${q.completed ? 'completed' : ''}`;
+                div.innerHTML = `
+                    <div class="quest-info">
+                        <h3>${q.title}</h3>
+                        <div class="quest-rewards">
+                            <span class="badge ${q.type === 'daily' ? 'badge-daily' : 'badge-normal'}">${q.type}</span>
+                            <span>Rank: ${q.difficulty.toUpperCase()}</span>
+                            <span>+${rewards.xp} XP</span>
+                            <span>+${rewards.gold} G</span>
+                        </div>
+                    </div>
+                    <div class="quest-buttons">
+                        ${!q.completed ? 
+                            `<button class="btn-icon btn-check" onclick="completeQuest('${q.id}')"><i class="fa fa-check"></i></button>` 
+                            : ''}
+                        <button class="btn-icon" onclick="editQuest('${q.id}')"><i class="fa fa-edit"></i></button>
+                        <button class="btn-icon btn-del" onclick="deleteQuest('${q.id}')"><i class="fa fa-trash"></i></button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function saveQuest() {
+            const id = document.getElementById('editId').value;
+            const title = document.getElementById('questName').value;
+            const type = document.getElementById('questType').value;
+            const diff = document.getElementById('questDiff').value;
+
+            if (!title) return alert("Digite um nome!");
+
+            if (id) {
+                // Editar
+                const q = data.quests.find(x => x.id == id);
+                q.title = title;
+                q.type = type;
+                q.difficulty = diff;
+            } else {
+                // Criar
+                data.quests.push({
+                    id: Date.now().toString(),
+                    title, type, difficulty: diff, completed: false
+                });
+            }
+            save();
+            closeModal();
+            renderQuests();
+        }
+
+        function completeQuest(id) {
+            const q = data.quests.find(x => x.id == id);
+            if (q.completed) return;
+
+            q.completed = true;
+            const rewards = diffRewards[q.difficulty];
+            
+            data.player.gold += rewards.gold;
+            addXp(rewards.xp);
+
+            // Se for 'normal' (one-shot), remover da lista? Ou manter como histórico? 
+            // Vamos manter riscado, mas pode ser deletado manualmente.
+            
+            showAlert("QUEST COMPLETE", `Recebido: ${rewards.xp} XP e ${rewards.gold} Gold`);
+            renderAll();
+        }
+
+        function deleteQuest(id) {
+            if(confirm("Deletar quest?")) {
+                data.quests = data.quests.filter(q => q.id != id);
+                save();
+                renderQuests();
+            }
+        }
+
+        function editQuest(id) {
+            const q = data.quests.find(x => x.id == id);
+            document.getElementById('editId').value = q.id;
+            document.getElementById('questName').value = q.title;
+            document.getElementById('questType').value = q.type;
+            document.getElementById('questDiff').value = q.difficulty;
+            openModal();
+        }
+
+        // --- STATS MANAGEMENT ---
+
+        function renderStats() {
+            const list = document.getElementById('attributesList');
+            list.innerHTML = '';
+            const stats = ['strength', 'agility', 'intelligence', 'vitality', 'sense'];
+            
+            stats.forEach(s => {
+                const row = document.createElement('div');
+                row.className = 'attr-row';
+                const canUpgrade = data.player.statPoints > 0;
+                
+                row.innerHTML = `
+                    <span style="text-transform: uppercase; width: 100px;">${s.substring(0,3)}</span>
+                    <span style="color: white; font-weight: bold;">${data.stats[s]}</span>
+                    ${canUpgrade ? `<button class="btn-plus" style="display:inline-block" onclick="upgradeStat('${s}')">+</button>` : ''}
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function upgradeStat(stat) {
+            if (data.player.statPoints > 0) {
+                data.stats[stat]++;
+                data.player.statPoints--;
+                save();
+                renderAll(); // Atualiza header e lista
+            }
+        }
+
+        // --- SHOP SYSTEM ---
+
+        function renderShop() {
+            const container = document.getElementById('shopContainer');
+            container.innerHTML = '';
+            data.shop.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                div.innerHTML = `
+                    <h4>${item.title}</h4>
+                    <span class="shop-cost">${item.cost} G</span>
+                    <button class="btn-buy" onclick="buyItem(${index})">COMPRAR</button>
+                    <button style="border:none; background:none; color:#555; font-size:0.7rem; margin-top:5px; cursor:pointer" onclick="deleteShopItem(${index})">remover</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function saveShopItem() {
+            const title = document.getElementById('shopName').value;
+            const cost = parseInt(document.getElementById('shopCost').value);
+            if(!title || !cost) return;
+
+            data.shop.push({ title, cost });
+            save();
+            document.getElementById('shopModal').style.display='none';
+            renderShop();
+        }
+
+        function buyItem(index) {
+            const item = data.shop[index];
+            if (data.player.gold >= item.cost) {
+                if(confirm(`Comprar "${item.title}" por ${item.cost} Gold?`)) {
+                    data.player.gold -= item.cost;
+                    save();
+                    showAlert("COMPRA REALIZADA", `Aproveite seu prêmio: ${item.title}`);
+                    renderAll();
+                }
+            } else {
+                showAlert("FALHA", "Gold insuficiente!");
+            }
+        }
+
+        function deleteShopItem(index) {
+            data.shop.splice(index, 1);
+            save();
+            renderShop();
+        }
+
+        // --- CHARTS (GRÁFICOS) ---
+
+        function renderChart() {
+            const ctx = document.getElementById('xpChart').getContext('2d');
+            
+            // Preparar dados (últimos 7 dias)
+            const labels = data.history.map(h => h.date.substring(5)); // mostra MM-DD
+            const values = data.history.map(h => h.xpGained);
+
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'XP Ganho',
+                        data: values,
+                        borderColor: '#00a8ff',
+                        backgroundColor: 'rgba(0, 168, 255, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            grid: { color: '#333' },
+                            ticks: { color: '#888' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#888' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- UTILITÁRIOS ---
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function openModal() {
+            document.getElementById('editId').value = '';
+            document.getElementById('questName').value = '';
+            document.getElementById('questModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('questModal').style.display = 'none';
+        }
+
+        function showAlert(title, msg) {
+            const box = document.getElementById('alertBox');
+            document.getElementById('alertTitle').innerText = title;
+            document.getElementById('alertMsg').innerText = msg;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 3000);
+        }
+
+        function playSound(type) {
+            // Placeholder para sons (navegadores bloqueiam autoplay sem interação)
+            // Pode adicionar arquivos de áudio reais aqui se quiser.
+        }
+
+        // Inicializar
+        init();
+
+    </script>
+</body>
+</html>
